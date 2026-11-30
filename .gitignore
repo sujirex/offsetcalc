@@ -12,3 +12,6 @@ out/
 .dev.vars.*
 *.pem
 *.key
+
+# Next.js generated types
+next-env.d.ts
