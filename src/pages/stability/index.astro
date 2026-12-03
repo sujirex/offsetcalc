@@ -1,0 +1,11 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+<AppShell title="Intact stability" description="KN cross curves and GZ curve by direct integration of the heeled hull, free-surface correction and IMO 2008 IS Code criteria." pageKey="stability" wide>
+  <div id="app" aria-live="polite"><p class="muted">Loading…</p></div>
+  <noscript><p class="card">OffsetCalc calculates in your browser and needs JavaScript.</p></noscript>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/stability';
+  init();
+</script>

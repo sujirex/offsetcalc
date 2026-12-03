@@ -1,0 +1,11 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+<AppShell title="Offset table" description="Edit hull offsets: stations, waterlines, half-breadths and deck heights, paste from Excel, CSV import and export, metres or millimetres." pageKey="offsets" wide>
+  <div id="app" aria-live="polite"><p class="muted">Loading…</p></div>
+  <noscript><p class="card">OffsetCalc calculates in your browser and needs JavaScript.</p></noscript>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/offsets';
+  init();
+</script>

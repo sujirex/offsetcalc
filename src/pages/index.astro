@@ -1,0 +1,11 @@
+---
+import AppShell from '../layouts/AppShell.astro';
+---
+<AppShell title="OffsetCalc" description="From hull offsets to hydrostatics, curves of form, Bonjean curves, large-angle stability with IMO criteria, a faired lines plan and a 3D hull — with every method shown and validated." pageKey="home" wide>
+  <div id="app" aria-live="polite"><p class="muted">Loading…</p></div>
+  <noscript><p class="card">OffsetCalc calculates in your browser and needs JavaScript.</p></noscript>
+</AppShell>
+<script>
+  import { init } from '../scripts/pages/home';
+  init();
+</script>

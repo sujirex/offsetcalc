@@ -1,0 +1,11 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+<AppShell title="3D hull" description="Interactive 3D model of the faired hull with waterplane, stations and waterlines; STL and OBJ export." pageKey="3d" wide>
+  <div id="app" aria-live="polite"><p class="muted">Loading…</p></div>
+  <noscript><p class="card">OffsetCalc calculates in your browser and needs JavaScript.</p></noscript>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/hull3d';
+  init();
+</script>

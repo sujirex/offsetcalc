@@ -1,0 +1,11 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+<AppShell title="Lines plan" description="Body plan, profile and half-breadth plan drawn from the faired hull surface, with buttocks and DXF export." pageKey="lines" wide>
+  <div id="app" aria-live="polite"><p class="muted">Loading…</p></div>
+  <noscript><p class="card">OffsetCalc calculates in your browser and needs JavaScript.</p></noscript>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/lines';
+  init();
+</script>

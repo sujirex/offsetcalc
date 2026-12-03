@@ -1,0 +1,146 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { series60, box, wigley } from '../../lib/samples';
+import { engine, hydro } from '../../lib/hydro';
+import { makeKN } from '../../lib/stab';
+import { heelSchematic, particularsSchematic, bodyPlan } from '../../lib/draw/lines';
+
+// figures and the validation table are computed at build time by the same engine the app runs
+const s = series60(), es = engine(s, 8, 200), rs = hydro(es, s.T);
+const fig1 = particularsSchematic(s, es.g, rs, s.load.KG, 720);
+const b = box(), eb = engine(b, 4, 120), rb = hydro(eb, b.T), kn = makeKN(eb)(25, rb.vol);
+const fig2 = heelSchematic(b, eb.g, 25, b.load.KG, rb.KB, rb.KMt, kn.yB, kn.zB, kn.d, 420);
+const w = wigley(), ew = engine(w, 4, 160), rw = hydro(ew, w.T);
+const fig3 = bodyPlan(s, es.g, { wls: s.z, buttocks: [], T: s.T, dots: true }, 520);
+const p = (v: number, r: number, q = '') => { if (q.startsWith('LCB')) return Math.abs(v - r).toFixed(2) + ' % L'; const d = Math.abs((v - r) / r) * 100; return d < 0.005 ? '< 0.01 %' : d.toFixed(2) + ' %'; };
+const V = [
+  ['Wigley', 'Cb', rw.Cb, 4 / 9], ['Wigley', 'Cw', rw.Cw, 2 / 3], ['Wigley', 'Cm', rw.Cm, 2 / 3], ['Wigley', 'KB (m)', rw.KB, (5 * w.T) / 8], ['Wigley', 'BMt (m)', rw.BMt, (3 * w.B ** 2) / (35 * w.T)],
+  ['Box 60 × 12 × 3', '∇ (m³)', rb.vol, b.L * b.B * b.T], ['Box 60 × 12 × 3', 'BMt (m)', rb.BMt, b.B ** 2 / (12 * b.T)], ['Box 60 × 12 × 3', 'KN 25° (m)', kn.KN, Math.sin(25 * Math.PI / 180) * (rb.KMt + 0.5 * rb.BMt * Math.tan(25 * Math.PI / 180) ** 2)],
+  ['Series 60 Cb 0.60', 'Cb', rs.Cb, 0.6], ['Series 60 Cb 0.60', 'Cp', rs.Cp, 0.614], ['Series 60 Cb 0.60', 'Cm', rs.Cm, 0.977], ['Series 60 Cb 0.60', 'LCB, % L aft of ⊗', ((s.L / 2 - rs.LCB) / s.L) * 100, 1.5],
+] as [string, string, number, number][];
+---
+<AppShell title="Guide, methods & validation" description="How OffsetCalc turns offsets into hydrostatics, curves of form and stability: the fairing spline, integration rules, sign conventions, IMO criteria, validation and references." pageKey="guide">
+  <div class="ph"><div><h1>Guide, methods &amp; validation</h1><p>What every number on every page means, how it is calculated, how far to trust it, and where the methods come from.</p></div></div>
+  <div class="card prose" style="max-width:none">
+    <h2>Working through a hull</h2>
+    <ol>
+      <li><b>Offsets.</b> Pick a reference hull or start a new one in <a href="/projects/">Projects</a>, then enter or paste the table on <a href="/offsets/">Offset table</a>. Set L, B, D, T and water density.</li>
+      <li><b>Fair.</b> Open the <a href="/fairness/">Fairness check</a>. Fix the cells it flags if they are typing or reading errors.</li>
+      <li><b>Look.</b> Check the <a href="/lines/">lines plan</a> and the <a href="/3d/">3D hull</a>. A wrong offset is often obvious in a body plan.</li>
+      <li><b>Calculate.</b> <a href="/hydrostatics/">Hydrostatics</a> at any draught and trim, <a href="/curves/">curves of form</a> for the hydrostatic table, and <a href="/stability/">stability</a> for a loading condition.</li>
+      <li><b>Export.</b> CSV from every table, DXF for CAD, STL/OBJ for CFD or printing, and a JSON backup of the hull.</li>
+    </ol>
+
+    <h2>Axes and sign conventions</h2>
+    <Fragment set:html={fig1} />
+    <table><tbody>
+      <tr><th>x</th><td>Longitudinal, metres <b>forward of the aft perpendicular</b> (AP = 0, FP = L). Stations can lie aft of the AP (negative x, e.g. a transom) or forward of the FP.</td></tr>
+      <tr><th>z</th><td>Vertical, metres above the base line (moulded keel). K is on the base line at the centreline.</td></tr>
+      <tr><th>y</th><td>Half-breadth from the centreline. The hull is symmetric; heel is to starboard.</td></tr>
+      <tr><th>Draughts</th><td>Ta at the AP and Tf at the FP. Trim = Ta − Tf, positive by the stern. Mean draught Tm = (Ta + Tf)/2 at midships.</td></tr>
+      <tr><th>LCB, LCF, LCG</th><td>Stored from the AP. Tables also give them from midships (⊗), positive forward.</td></tr>
+      <tr><th>Units</th><td>Metres, tonnes, t/m³. The offset editor can show millimetres. All values are moulded, so there is no shell plating and no appendages.</td></tr>
+    </tbody></table>
+
+    <h2>From offsets to a surface</h2>
+    <Fragment set:html={fig3} />
+    <p>Each station becomes a curve y<sub>i</sub>(z) through its offsets. At any height, the hull across stations is a second curve through y<sub>i</sub>(z). Both are <b>piecewise cubic Hermite (PCHIP)</b> curves with Fritsch–Carlson slopes. The curve passes exactly through every offset. Its slope is set to zero where the data change direction, and limited elsewhere, so the curve <b>never overshoots</b>:</p>
+    <ul>
+      <li>no negative breadths at the ends;</li>
+      <li>no wiggles between a flat bottom and the bilge;</li>
+      <li>a flat side stays flat.</li>
+    </ul>
+    <p>A natural cubic spline can overshoot: on a full hull it may put small bumps near the end of the parallel middle body.</p>
+    <ul>
+      <li><b>Empty cell below the first offset of a station:</b> no breadth there (a cut-up or rising keel). The breadth runs from zero at the waterline below the first offset.</li>
+      <li><b>Empty cell above the last offset:</b> the side is vertical up to the deck.</li>
+      <li><b>Deck:</b> deck-at-side height per station. Blank means depth D. The deck is taken as flat across, with no camber.</li>
+    </ul>
+    <p>For integration the surface is sampled on a dense grid. Each station interval is split into 8 equal parts, so Simpson’s rule applies exactly to each interval even when the stations are unevenly spaced. Vertically there are about 240 levels between the base and the deck.</p>
+
+    <h2>Hydrostatics</h2>
+    <p>The waterline at x is z<sub>w</sub>(x) = Ta + (Tf − Ta)·x/L. For each grid section the immersed area A(x) = 2∫y dz and its moment about the base are summed strip by strip. Each strip is an exact trapezoid with a linearly varying breadth, so a wall-sided section is exact. Along the length, Simpson weights give:</p>
+    <div class="formula">∇ = ∫A dx · LCB = ∫A x dx / ∇ · KB = ∫∫ 2yz dz dx / ∇<br>Awp = 2∫y<sub>w</sub> dx · LCF = 2∫y<sub>w</sub> x dx / Awp<br>I<sub>T</sub> = ⅔∫y<sub>w</sub>³ dx · I<sub>L</sub> = 2∫y<sub>w</sub> x² dx − Awp·LCF²<br>BMt = I<sub>T</sub>/∇ · BML = I<sub>L</sub>/∇ · KM = KB + BM · Δ = ρ∇<br>TPC = ρ·Awp/100 · MCT1cm = Δ·BML/(100 L) (the usual GML ≈ BML form)<br>Cb = ∇/(L·B·Tm) · Cm = Am/(B·Tm) · Cp = Cb/Cm · Cw = Awp/(L·B) · Cvp = Cb/Cw</div>
+    <p><b>Wetted surface</b> is the girth of each section (the flat of bottom plus the arc length up to the waterline) integrated along the length. This mean-girth method ignores the slope of the surface along the ship. On fine ends it reads up to about 1 % low.</p>
+    <p><b>Free-trim equilibrium.</b> Given Δ and LCG:</p>
+    <ol>
+      <li>Find the mean draught for that displacement by bisection at the current trim.</li>
+      <li>Correct the trim by Δ·(LCB − LCG)/MCT.</li>
+      <li>Repeat until LCB is within 10<sup>−5</sup> L of LCG. This normally takes 2 to 4 passes.</li>
+    </ol>
+
+    <h2>Large-angle stability</h2>
+    <Fragment set:html={fig2} />
+    <p>At each grid station the section is closed into a polygon from keel to deck edge on both sides. For heel φ and waterline distance d, the immersed part is the polygon clipped by the half-plane z·cos φ − y·sin φ ≤ d (Sutherland–Hodgman). Its area and centroid are exact for the polygon. These are integrated along the length with the same Simpson weights. If the condition has trim, d varies along the ship.</p>
+    <p>The value of d is found by bisection so that the heeled volume equals the upright volume. Then:</p>
+    <div class="formula">KN = y<sub>B</sub>·cos φ + z<sub>B</sub>·sin φ · GZ = KN − (KG + FSC)·sin φ</div>
+    <p>For a box barge this reproduces the wall-sided formula GZ = sin φ·(GM + ½BM tan²φ) to better than 0.01 % until the deck edge immerses. The box result in the validation table below is that check.</p>
+    <p>Things the calculation does not model:</p>
+    <ul>
+      <li>Superstructures, deckhouses, hatch coamings and bulwarks. These add buoyancy at large angles, so leaving them out is conservative.</li>
+      <li>Openings. Enter a downflooding angle so the areas stop there.</li>
+      <li>Camber.</li>
+      <li>Trim changing with heel. Trim is held at the equilibrium value, which is the usual fixed-trim KN.</li>
+    </ul>
+    <h3>IMO 2008 IS Code, Part A, 2.2 — general criteria (MSC.267(85))</h3>
+    <table><thead><tr><th>Criterion</th><th>Requirement</th></tr></thead><tbody>
+      <tr><td>Area under GZ 0°–30°</td><td>≥ 0.055 m·rad</td></tr>
+      <tr><td>Area under GZ 0°–40°, or to θf if smaller</td><td>≥ 0.090 m·rad</td></tr>
+      <tr><td>Area between 30° and 40°, or θf</td><td>≥ 0.030 m·rad</td></tr>
+      <tr><td>GZ at an angle of heel of 30° or more</td><td>≥ 0.20 m</td></tr>
+      <tr><td>Angle of maximum GZ</td><td>≥ 25° (preferably above 30°)</td></tr>
+      <tr><td>Initial GM₀, corrected for free surface</td><td>≥ 0.15 m</td></tr>
+    </tbody></table>
+    <p>Not included: the severe wind and rolling (weather) criterion of 2.3, which needs the windage area and its lever, and the special criteria for particular ship types.</p>
+    <p>Free-surface correction is entered as a height, FSC = Σ(free-surface moments)/Δ. It raises G to the fluid KG.</p>
+
+    <h2>Fairness</h2>
+    <p>For each offset, a cubic is passed through the four nearest offsets on the same waterline, leaving the offset itself out. The residual is the actual offset minus the value the cubic predicts there.</p>
+    <ul>
+      <li>An isolated large residual is almost always a misread or mistyped value.</li>
+      <li>A band of residuals across several stations is usually real shape, such as the end of parallel middle body.</li>
+    </ul>
+    <p>The default tolerance is 0.4 % of B (at least 2 mm); cells over four times that are marked red. Near the ends and at the turn of the bilge a fair hull can legitimately exceed it, so treat a flag as “check this”, not “wrong”. Residuals up the station are shown but not scored, because a section turns sharply at the bilge by design.</p>
+    <p>The inflexion count is the number of curvature sign changes along each waterline.</p>
+
+    <h2>Simpson’s rules by hand</h2>
+    <p>The hydrostatics page also works the classical sheet on the tabulated offsets alone.</p>
+    <ul>
+      <li><b>Equal spacing, odd number of ordinates:</b> the multipliers are 1, 4, 2, 4, …, 4, 1, times h/3.</li>
+      <li><b>Uneven spacing</b> (half stations at the ends): each pair of intervals h₀, h₁ uses the parabolic weights<br><span class="formula" style="display:inline-block">(h₀+h₁)/6 · [(2 − h₁/h₀), (h₀+h₁)²/(h₀h₁), (2 − h₀/h₁)]</span></li>
+      <li><b>A last odd interval</b> uses the parabola through the last three points.</li>
+    </ul>
+    <p>Comparing the sheet with the spline result shows how much the fairing between offsets matters. It matters most for fine ends and sparse tables.</p>
+
+    <h2>Validation</h2>
+    <p>Computed while this page was built, by the same code the app runs:</p>
+    <table><thead><tr><th>Hull</th><th>Quantity</th><th>OffsetCalc</th><th>Reference</th><th>Difference</th></tr></thead><tbody>
+      {V.map(([h, q, v, r]) => <tr><td>{h}</td><td>{q}</td><td>{v.toFixed(4)}</td><td>{r.toFixed(4)}</td><td>{p(v, r, q)}</td></tr>)}
+    </tbody></table>
+    <ul>
+      <li><b>Wigley</b> and <b>box</b> hulls have closed-form answers.</li>
+      <li><b>Series 60</b> uses the published Table 3 offsets of the Cb 0.60 parent (Todd 1963), against its published coefficients. Todd also tabulates the sectional-area ratio at every station. The engine’s sectional-area curve matches it to within 0.004 of A/Am at all 25 stations (an automated test).</li>
+      <li>The small shortfall in Cm (and so in Cb) comes from the three-figure offsets at the bilge. The tabulated bilge points do not quite carry the published midship coefficient.</li>
+    </ul>
+
+    <h2>Exports</h2>
+    <ul>
+      <li><b>CSV</b> — offsets, hydrostatics, curves of form, KN/GZ.</li>
+      <li><b>DXF (R12, ASCII)</b> — profile, half-breadth and body plan in metres, on layers STATIONS, WATERLINES, BUTTOCKS, DECK and GRID. Opens in AutoCAD, DraftSight, LibreCAD, Rhino and most CAM tools.</li>
+      <li><b>STL / OBJ</b> — a closed triangulated hull to the deck (x forward, y starboard, z up, metres).</li>
+      <li><b>JSON</b> — the full hull for backup or for moving to another device.</li>
+    </ul>
+
+    <h2>References</h2>
+    <ul>
+      <li>Fritsch, F.N. &amp; Carlson, R.E. (1980). Monotone piecewise cubic interpolation. <i>SIAM J. Numer. Anal.</i> 17(2), 238–246.</li>
+      <li>Todd, F.H. (1963). <i>Series 60 — Methodical experiments with models of single-screw merchant ships.</i> DTMB Report 1712.</li>
+      <li>Wigley, W.C.S. (1934). A comparison of experiment and calculated wave-profiles and wave-resistances for a form having parabolic waterlines. <i>Proc. Royal Society A</i> 144.</li>
+      <li>IMO (2008). <i>International Code on Intact Stability, 2008 (2008 IS Code)</i>, resolution MSC.267(85).</li>
+      <li>Biran, A. &amp; López-Pulido, R. (2014). <i>Ship Hydrostatics and Stability</i>, 2nd ed. Butterworth-Heinemann.</li>
+      <li>Rawson, K.J. &amp; Tupper, E.C. (2001). <i>Basic Ship Theory</i>, 5th ed., Vol. 1. Butterworth-Heinemann.</li>
+      <li>Lewis, E.V. (ed.) (1988). <i>Principles of Naval Architecture</i>, Vol. I: Stability and Strength. SNAME.</li>
+    </ul>
+    <p class="fine">OffsetCalc is a design and teaching aid. Stability booklets for approval must be prepared with approved software and the ship’s own lightship and tank data.</p>
+  </div>
+</AppShell>

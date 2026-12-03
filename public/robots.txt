@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://offsetcalc.sujikumar.com/sitemap.xml

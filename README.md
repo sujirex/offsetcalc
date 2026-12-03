@@ -1,38 +1,44 @@
-# 🚢 OffsetCalc
+# OffsetCalc
 
-**Naval-architecture hydrostatics in the browser — hull offset tables, Simpson's Rule integration, and a WebGL 3D hull viewer.**
+Hull offsets to hydrostatics, curves of form, Bonjean curves, large-angle stability (IMO 2008 IS Code), a faired lines plan and a 3D hull. Everything is calculated in the browser; hulls are stored in the browser's local storage.
 
-Live app: **[offsetcalc.sujikumar.com](https://offsetcalc.sujikumar.com)**
+Live: https://offsetcalc.sujikumar.com
 
----
+## Pages
 
-## The problem
+| Path | What it does |
+|---|---|
+| `/` | Dashboard, live validation table |
+| `/offsets/` | Offset table editor: paste from Excel, CSV import/export, m or mm, deck heights |
+| `/fairness/` | Leave-one-out residual heat map, suggested values, inflexions, curvature |
+| `/lines/` | Body plan, profile, half-breadth plan; DXF R12 and SVG export |
+| `/3d/` | three.js view; STL, OBJ, PNG export |
+| `/hydrostatics/` | Any draught and trim, free-trim equilibrium, Simpson worked sheet vs spline |
+| `/curves/` | Curves of form, Bonjean curves, sectional-area curves |
+| `/stability/` | KN/GZ by direct integration (Web Worker), cross curves, IS Code 2.2 criteria |
+| `/projects/` | Several hulls, reference hulls, JSON backup/restore, v1 import |
+| `/guide/` | Methods, conventions, validation, references |
 
-Early-stage hull hydrostatics usually means a spreadsheet of offsets and manual Simpson's Rule arithmetic, with no way to see the hull you're calculating. OffsetCalc keeps the offset table, the integration, and a live 3D view in one place so the numbers and the shape stay in sync.
+## Engine (`src/lib`)
 
-## What it does
+- `geom.ts`: monotone PCHIP (Fritsch–Carlson) surface through the offsets, and the dense integration grid.
+- `hydro.ts`: hydrostatics at any waterline, sectional areas, Bonjean, curves of form, draught for a displacement, free-trim equilibrium.
+- `stab.ts`: heeled-section polygon clipping, KN, GZ, and the IMO criteria.
+- `tools.ts`: fairness residuals, Simpson sheet, table parsing, v1 import, DXF, STL and OBJ.
+- `samples.ts`: Series 60 Cb 0.60 (Todd 1963, Table 3), Wigley, box barge, and the v1 sample hulls.
 
-- **Hull offset tables** — enter or edit offsets by station and waterline.
-- **Simpson's Rule integration** — computes areas, volumes, and hydrostatic properties from the offset table.
-- **WebGL 3D hull viewer** — renders the hull from the offset data so you can rotate and inspect the form as you edit it.
+## Develop
 
-## Tech stack
-
-- **Three.js** / **WebGL** for the 3D hull rendering
-- JavaScript, HTML5 Canvas
-- Client-side only — no backend required
-
-## Running locally
-
-```bash
-git clone https://github.com/sujirex/OffsetCalc.git
-cd OffsetCalc
-# If static:
-npx serve .
-# If a build step is used, document it here (npm install && npm run dev)
+```
+npm ci
+npm test        # engine validation: box exact, Wigley closed form, Series 60 published values
+npm run build   # astro check + build + CSP headers
 ```
 
-## About
+Cloudflare Pages settings:
 
-Built by **Suji Kumar C** — Digital Maritime Engineer with hands-on shipyard experience in hull production and ship electrical systems.
-Portfolio: [sujikumar.com](https://sujikumar.com) · LinkedIn: [in/sujirex](https://www.linkedin.com/in/sujirex)
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment variable: `NODE_VERSION=22`
+
+Old v1 URLs are redirected in `public/_redirects`.

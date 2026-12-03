@@ -1,0 +1,11 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+<AppShell title="Projects & import" description="Manage hulls in this browser: reference hulls, JSON backup and restore, import from OffsetCalc v1." pageKey="projects">
+  <div id="app" aria-live="polite"><p class="muted">Loading…</p></div>
+  <noscript><p class="card">OffsetCalc calculates in your browser and needs JavaScript.</p></noscript>
+</AppShell>
+<script>
+  import { init } from '../../scripts/pages/projects';
+  init();
+</script>
