@@ -20,6 +20,7 @@ function particulars() {
     <label class="wide"><span>Name</span><input name="name" type="text" value="${esc(h.name)}" maxlength="80" /></label>
     ${f('L', 'Length between perpendiculars L', h.L)}${f('B', 'Moulded beam B', h.B)}${f('D', 'Depth to deck at side D', h.D)}${f('T', 'Design draught T', h.T)}
     <label><span>Water density ρ</span><select name="rho">${[[1.025, 'Sea water 1.025'], [1.0, 'Fresh water 1.000'], [1.0125, 'Brackish 1.0125']].map(([v, l]) => `<option value="${v}"${Math.abs(h.rho - +v) < 1e-6 ? ' selected' : ''}>${l}</option>`).join('')}${[1.025, 1, 1.0125].some((v) => Math.abs(v - h.rho) < 1e-6) ? '' : `<option value="${h.rho}" selected>${h.rho}</option>`}</select><small>t/m³</small></label>
+    <p class="fine wide" style="margin:0">Changing L does not move the stations. To place them from their numbers (x = n·L/N), use “Stations from numbers…” below the table.</p>
     <label class="wide"><span>Notes / source</span><input name="notes" type="text" value="${esc(h.notes)}" maxlength="400" /></label></div></form>`;
 }
 
@@ -105,13 +106,14 @@ function importDrawer() {
       <label><span>Table</span><textarea name="t" rows="10" spellcheck="false" placeholder="stn\t0\t0.5\t1.0\t1.5\n0\t0.40\t1.20\t1.80\t2.20\n1\t0.80\t1.90\t2.60\t3.00"></textarea></label>
       <label><span>Or open a .csv / .txt file</span><input type="file" name="file" accept=".csv,.txt,.tsv" /></label>
       <div class="fgrid"><label><span>First column is</span><select name="mode"><option value="stations">Station numbers (0 = AP … N = FP)</option><option value="metres">x in the length unit, from AP</option></select></label>
+      <label><span>Station intervals N, AP to FP</span><input name="N" type="number" min="1" step="1" placeholder="largest station number" /><small>for station numbers only; x = n·L/N</small></label>
       <label><span>Values are in</span><select name="unit"><option value="1">metres</option><option value="0.001">millimetres</option><option value="0.3048">feet</option></select></label></div>`,
     onOpen: (dr) => { $('input[type=file]', dr).addEventListener('change', async (ev) => { const f = (ev.target as HTMLInputElement).files?.[0]; if (f) ($('textarea', dr) as HTMLTextAreaElement).value = await f.text(); }); },
     onSave: (form) => {
       const v = formVals(form);
       try {
         const t = parseTable(v.t);
-        const nh = tableToHull(h, t, v.mode as 'stations' | 'metres', +v.unit);
+        const nh = tableToHull(h, t, v.mode as 'stations' | 'metres', +v.unit, +v.N > 0 ? +v.N : undefined);
         const p = problems(nh); if (p.length) return p[0];
         h = nh; upsert(h); toast(`Imported ${t.xs.length} stations × ${t.z.length} waterlines`); render();
       } catch (e) { return (e as Error).message; }

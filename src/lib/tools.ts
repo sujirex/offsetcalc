@@ -115,8 +115,8 @@ export function parseTable(text: string) {
   }
   return { z, xs, labels, hb };
 }
-export function tableToHull(base: Hull, t: ReturnType<typeof parseTable>, mode: 'metres' | 'stations', scale = 1): Hull {
-  const n = t.xs.length, maxSt = Math.max(...t.xs);
+export function tableToHull(base: Hull, t: ReturnType<typeof parseTable>, mode: 'metres' | 'stations', scale = 1, N?: number): Hull {
+  const n = t.xs.length, maxSt = N ?? Math.max(...t.xs);
   const x = mode === 'stations' ? t.xs.map((s) => (s * base.L) / (maxSt || 1)) : t.xs.map((v) => v * scale);
   const order = x.map((_, i) => i).sort((a, b) => x[a] - x[b]);
   return { ...base, x: order.map((i) => x[i]), labels: order.map((i) => (mode === 'stations' ? stationLabel(t.xs[i]) : t.labels[i])), z: t.z.map((v) => v * scale), hb: order.map((i) => t.hb[i].map((v) => (v == null ? null : v * scale))), deck: new Array(n).fill(null), updatedAt: now() };

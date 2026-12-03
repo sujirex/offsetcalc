@@ -61,7 +61,7 @@ const V = [
     <h2>Hydrostatics</h2>
     <p>The waterline at x is z<sub>w</sub>(x) = Ta + (Tf − Ta)·x/L. For each grid section the immersed area A(x) = 2∫y dz and its moment about the base are summed strip by strip. Each strip is an exact trapezoid with a linearly varying breadth, so a wall-sided section is exact. Along the length, Simpson weights give:</p>
     <div class="formula">∇ = ∫A dx · LCB = ∫A x dx / ∇ · KB = ∫∫ 2yz dz dx / ∇<br>Awp = 2∫y<sub>w</sub> dx · LCF = 2∫y<sub>w</sub> x dx / Awp<br>I<sub>T</sub> = ⅔∫y<sub>w</sub>³ dx · I<sub>L</sub> = 2∫y<sub>w</sub> x² dx − Awp·LCF²<br>BMt = I<sub>T</sub>/∇ · BML = I<sub>L</sub>/∇ · KM = KB + BM · Δ = ρ∇<br>TPC = ρ·Awp/100 · MCT1cm = Δ·BML/(100 L) (the usual GML ≈ BML form)<br>Cb = ∇/(L·B·Tm) · Cm = Am/(B·Tm) · Cp = Cb/Cm · Cw = Awp/(L·B) · Cvp = Cb/Cw</div>
-    <p><b>Wetted surface</b> is the girth of each section (the flat of bottom plus the arc length up to the waterline) integrated along the length. This mean-girth method ignores the slope of the surface along the ship. On fine ends it reads up to about 1 % low.</p>
+    <p><b>Wetted surface</b> is the true area of the surface y(x, z) below the waterline: each strip contributes √(dy² + dz² + (∂y/∂x·dz)²) per unit length, so the slope of the hull along the ship is included, not only the girth. On the Wigley hull this is 0.35 % below the exact surface integral; the remainder comes from fairing the analytic shape through 21 × 11 offsets. Bare hull: no appendages, no transom area.</p>
     <p><b>Free-trim equilibrium.</b> Given Δ and LCG:</p>
     <ol>
       <li>Find the mean draught for that displacement by bisection at the current trim.</li>

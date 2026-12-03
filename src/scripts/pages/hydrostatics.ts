@@ -27,7 +27,7 @@ export function rowsOf(r: Hydro, L: number, KG?: number): [string, string, strin
     ['KMt · KML', `${n3(r.KMt)} · ${n2(r.KML)} m`, 'KM = KB + BM'],
     ['TPC', `${n3(r.TPC)} t/cm`, 'tonnes per cm immersion = ρ Awp / 100'],
     ['MCT 1 cm', `${n2(r.MCT)} t·m/cm`, 'moment to change trim 1 cm ≈ Δ·BML / 100L'],
-    ['Wetted surface S', `${n2(r.WSA)} m²`, 'girth integration, bare hull'],
+    ['Wetted surface S', `${n2(r.WSA)} m²`, 'surface integral, bare hull'],
     ['Cb · Cm · Cp', `${n4(r.Cb)} · ${n4(r.Cm)} · ${n4(r.Cp)}`, 'on L, B and Tm'],
     ['Cw · Cvp', `${n4(r.Cw)} · ${n4(r.Cvp)}`, 'Cvp = Cb / Cw'],
     ['Midship area Am', `${n3(r.Am)} m²`, ''],
@@ -44,6 +44,8 @@ function render() {
   if (!isFinite(st.Ta)) { st.Ta = h.T; st.Tf = h.T; }
   if (!isFinite(st.disp)) { st.disp = lc.disp; st.LCG = lc.LCG; }
   let r: Hydro, eqNote = '';
+  const dMax = hydro(e, Math.min(...e.g.deck) * 0.97).disp;
+  if (st.mode === 'load' && st.disp >= dMax) { st.disp = lc.disp; toast(`Displacement must stay below about ${t0(dMax)} t, where the deck goes under`); }
   if (st.mode === 'load') { const q = equilibrium(e, st.disp, st.LCG); r = q; eqNote = q.converged ? `Equilibrium found in ${q.iterations} trim iterations: LCB = LCG to ${(Math.abs(q.LCB - st.LCG) * 1000).toFixed(1)} mm.` : 'Did not converge — check that the displacement fits within the depth.'; st.Ta = r.Ta; st.Tf = r.Tf; }
   else r = hydro(e, st.Ta, st.Tf);
   // hand method at the offset waterline nearest the mean draught

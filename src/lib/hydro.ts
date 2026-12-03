@@ -7,12 +7,17 @@
 import type { Hull } from './model';
 import { grid, at, yAt, longWeights, type Grid } from './geom';
 
+/** A: half-area, M: its moment about base, G: wetted surface per unit length (half), cumulative up the section */
 export interface Cum { A: Float64Array; M: Float64Array; G: Float64Array }
 export interface Engine { h: Hull; g: Grid; w: number[]; cum: Cum[] }
 
 export function engine(h: Hull, sub = 8, nz = 240): Engine {
   const g = grid(h, sub, nz);
   const cum: Cum[] = [];
+  const yx = (a: number, k: number) => { // ∂y/∂x by differences on the grid
+    const a0 = Math.max(0, a - 1), a1 = Math.min(g.nx - 1, a + 1);
+    return (at(g, a1, k) - at(g, a0, k)) / (g.xs[a1] - g.xs[a0]);
+  };
   for (let a = 0; a < g.nx; a++) {
     const A = new Float64Array(g.nz + 1), M = new Float64Array(g.nz + 1), G = new Float64Array(g.nz + 1);
     G[0] = at(g, a, 0); // flat of bottom out from the centreline
@@ -21,7 +26,9 @@ export function engine(h: Hull, sub = 8, nz = 240): Engine {
       A[k] = A[k - 1] + 0.5 * (y0 + y1) * g.dz;
       // exact moment of the trapezoid strip about the base
       M[k] = M[k - 1] + (g.dz / 6) * (y0 * (2 * z0 + z1) + y1 * (z0 + 2 * z1));
-      G[k] = G[k - 1] + (y0 > 0 || y1 > 0 ? Math.hypot(y1 - y0, g.dz) : 0);
+      // surface element per unit length: dS/dx = √(dy² + dz² + (y_x·dz)²)  (exact for a surface y(x, z))
+      const sx = 0.5 * (yx(a, k - 1) + yx(a, k));
+      G[k] = G[k - 1] + (y0 > 0 || y1 > 0 ? Math.sqrt((y1 - y0) ** 2 + g.dz ** 2 + (sx * g.dz) ** 2) : 0);
     }
     cum.push({ A, M, G });
   }

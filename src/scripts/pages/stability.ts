@@ -1,5 +1,5 @@
 /** Intact stability: free-trim equilibrium, KN/GZ by direct integration of the heeled hull, IMO IS Code 2008 criteria, cross curves. */
-import type { Hydro } from '../../lib/hydro';
+import { hydro, type Hydro } from '../../lib/hydro';
 import { gzCurve, makeKN, type KNPoint, type GZResult } from '../../lib/stab';
 import { heelSchematic } from '../../lib/draw/lines';
 import { xyChart } from '../../lib/draw/xy';
@@ -24,14 +24,15 @@ function inputs() {
 
 function run() {
   const h = active(), lc = loadCase(h), id = ++runId;
-  worker?.terminate();
+  worker?.terminate(); worker = null;
+  const e = eng(h), dMax = hydro(e, Math.min(...e.g.deck) * 0.97).disp;
+  if (lc.disp >= dMax) { $('[data-out]').innerHTML = `<ul class="alerts"><li class="bad"><a><span>Displacement ${t0(lc.disp)} t puts the deck under water (about ${t0(dMax)} t reaches the lowest deck point). Reduce it or check D and the deck heights.</span></a></li></ul>`; return; }
+  const dd = lc.dDesign, cross = [0.4, 0.6, 0.8, 1, 1.2].map((f) => +(dd * f).toFixed(1)).filter((d) => d < dMax);
   worker = new Worker(new URL('../stab.worker.ts', import.meta.url), { type: 'module' });
-  const dd = lc.dDesign, cross = [0.4, 0.6, 0.8, 1, 1.2].map((f) => +(dd * f).toFixed(1));
-  const bar = $('[data-prog]');
   worker.onmessage = (ev) => {
     if (id !== runId) return;
     const m = ev.data;
-    if (m.progress != null && bar) bar.style.width = `${Math.round(m.progress * 100)}%`;
+    const bar = $('[data-prog]'); if (m.progress != null && bar) bar.style.width = `${Math.round(m.progress * 100)}%`;
     if (m.error) { $('[data-out]').innerHTML = `<ul class="alerts"><li class="bad"><a><span>${esc(m.error)}</span></a></li></ul>`; }
     if (m.done) { res = m; worker?.terminate(); worker = null; out(); }
   };
