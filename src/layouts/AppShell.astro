@@ -8,7 +8,7 @@ const NAV = [
   ['Hull', [['home', '/', 'Dashboard'], ['offsets', '/offsets/', 'Offset table'], ['fairness', '/fairness/', 'Fairness check'], ['projects', '/projects/', 'Projects & import']]],
   ['Drawings', [['lines', '/lines/', 'Lines plan'], ['3d', '/3d/', '3D hull']]],
   ['Calculations', [['hydrostatics', '/hydrostatics/', 'Hydrostatics'], ['curves', '/curves/', 'Curves of form & Bonjean'], ['stability', '/stability/', 'Intact stability']]],
-  ['Reference', [['guide', '/guide/', 'Guide, methods & validation'], ['sim', 'https://marineelect-sim.sujikumar.com', 'MarineElect Sim ↗']]],
+  ['Reference', [['guide', '/guide/', 'Guide, methods & validation'], ['sim', 'https://sim.sujikumar.com', 'MarineElect Sim ↗']]],
 ] as const;
 const path = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : Astro.url.pathname + '/';
 const canonical = new URL(path, Astro.site).href;
